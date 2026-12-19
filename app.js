@@ -1,0 +1,322 @@
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SKIN = {tab:'sk-tab', blue:'sk-blue', pink:'sk-pink', green:'sk-green'};
+const ORDER = [1,11,2,3,4,5,6,7,8,9,10,12,13,14];
+
+let D, T = {}, CH = {}, aliasMap = new Map(), RX = null;
+let seen = new Set(), visited = new Set();
+try { seen = new Set(JSON.parse(localStorage.getItem('bi-seen') || '[]')); visited = new Set(JSON.parse(localStorage.getItem('bi-visited') || '[]')); } catch (e) {}
+const save = () => { try { localStorage.setItem('bi-seen', JSON.stringify([...seen])); localStorage.setItem('bi-visited', JSON.stringify([...visited])); } catch (e) {} };
+
+/* ---------- linking ---------- */
+function buildIndex() {
+  for (const t of D.terms) {
+    T[t.id] = t;
+    for (const a of t.link) {
+      if (!aliasMap.has(a)) aliasMap.set(a, []);
+      aliasMap.get(a).push(t.id);
+    }
+  }
+  const al = [...aliasMap.keys()].sort((a, b) => b.length - a.length);
+  const part = a => {
+    const e = a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return /^[A-Za-z0-9]/.test(a) ? '(?<![A-Za-z0-9])' + e + '(?![A-Za-z0-9])' : e;
+  };
+  RX = new RegExp(al.map(part).join('|'), 'g');
+}
+const NOCROSS = new Set(['事實','分類','子集合','超集合','正規化','交易資料','整合','結合','品項','類別標籤','模型','評估階段','系統導入','採購績效']);
+function pick(alias, ch) {
+  const ids = aliasMap.get(alias) || [];
+  const own = ids.find(i => T[i].ch === ch);
+  if (own) return own;
+  // links into other chapters only for specific words, so a common word is not sent to the wrong chapter
+  if (NOCROSS.has(alias) || (!/^[A-Za-z0-9]/.test(alias) && alias.length < 3)) return null;
+  return ids[0];
+}
+// ctx: {ch, used:Set (per block), first:Set (per chapter for anchors), self}
+function linkText(raw, ctx) {
+  let out = '', last = 0;
+  raw.replace(RX, (m, off) => {
+    const id = pick(m, ctx.ch);
+    if (!id || id === ctx.self || ctx.used.has(id)) return m;
+    ctx.used.add(id);
+    let anchor = '';
+    if (ctx.first && !ctx.first.has(id)) { ctx.first.add(id); anchor = ` id="at-${id}"`; }
+    out += esc(raw.slice(last, off)) + `<a class="tl${seen.has(id) ? ' seen' : ''}" href="#" data-t="${id}"${anchor}>${esc(m)}</a>`;
+    last = off + m.length;
+    return m;
+  });
+  return out + esc(raw.slice(last));
+}
+function R(raw, ctx) {
+  ctx.used = new Set();
+  return raw.split(/\*\*(.+?)\*\*/).map((seg, i) => i % 2 ? '<b>' + linkText(seg, ctx) + '</b>' : linkText(seg, ctx)).join('');
+}
+
+/* ---------- blocks ---------- */
+function fig(i, cap, note) {
+  return `<figure><img src="fig/f${String(i).padStart(3, '0')}.webp" alt="${esc(cap)}" loading="lazy" data-cap="${esc(cap + (note ? '：' + note : ''))}"><figcaption><b>${esc(cap)}</b>${esc(note || '')}</figcaption></figure>`;
+}
+function list(items, ctx, tag) {
+  return `<${tag}>` + items.map(it => `<li>${R(it.t, ctx)}${it.sub.length ? list(it.sub, ctx, 'ul') : ''}</li>`).join('') + `</${tag}>`;
+}
+function block(b, ctx) {
+  if (b.k === 'p') return `<p>${R(b.t, ctx)}</p>`;
+  if (b.k === 'ul' || b.k === 'ol') return list(b.items, ctx, b.k);
+  if (b.k === 'fig') return fig(b.i, b.cap, b.note);
+  if (b.k === 'code') return `<div class="math" data-tex="${esc(b.t)}"><code>${esc(b.t)}</code></div>`;
+  if (b.k === 'table') {
+    const [h, ...rows] = b.rows;
+    return `<div class="scroll"><table class="stack"><thead><tr>${h.map(c => `<th>${R(c, ctx)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${R(c, ctx)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+  return '';
+}
+function tree(items, ctx, depth) {
+  return items.map(it => {
+    const node = `<span class="node">${R(it.t, ctx)}</span>`;
+    if (!it.sub.length) return `<li>${node}</li>`;
+    const kids = `<ul>${tree(it.sub, ctx, depth + 1)}</ul>`;
+    return depth === 0 ? `<li>${node}${kids}</li>` : `<li><details open><summary>${node}</summary>${kids}</details></li>`;
+  }).join('');
+}
+function renderMath(root) {
+  if (!window.katex) return;
+  root.querySelectorAll('.math[data-tex]').forEach(el => {
+    try { katex.render(el.dataset.tex, el, {displayMode: true, throwOnError: false}); el.removeAttribute('data-tex'); } catch (e) {}
+  });
+}
+
+/* ---------- views ---------- */
+const chTerms = n => CH[n].termIds;
+const chSeen = n => chTerms(n).filter(i => seen.has(i)).length;
+const short = t => t.replace(/[：:].*$/, '');
+
+function home() {
+  const z = D.zones.map((z, zi) => `
+    <section class="pn ${SKIN[z.skin]} zone">
+      <h3>${esc(z.name)}</h3><p class="zs">${esc(z.sub)}</p>
+      ${z.chs.map((n, k) => {
+        const c = CH[n], tot = chTerms(n).length, s = chSeen(n);
+        return (k && zi === 1 ? '<img class="arrow" src="ui/au3.png" alt="">' : '') +
+        `<a class="lv${s === tot ? ' done' : ''}" href="#ch-${n}"><span class="no">${n}</span><span style="flex:1">${esc(c.title)}<span class="bar" aria-label="看過 ${s} / ${tot} 個名詞"><i style="width:${tot ? 100 * s / tot : 0}%"></i></span></span></a>`;
+      }).join('')}
+    </section>`).join('');
+  const next = ORDER.find(n => chSeen(n) < chTerms(n).length) || 1;
+  return `
+  <section class="hero">
+    <div>
+      <h1>商業智慧與<br>大數據分析</h1>
+      <p>14 章、262 個專有名詞，全部用白話講一遍。先看地圖知道每章在哪一塊，再進章節讀重點；看到底線名詞，點一下就跳出解釋卡和圖解。</p>
+      <div class="cta">
+        <a class="btn" href="#ch-${next}"><img src="ui/i_play.png" alt="">${visited.size ? '繼續讀：第 ' + next + ' 章' : '從第 1 章開始'}</a>
+        <a class="btn pink" href="#terms"><img src="ui/i_q.png" alt="">打開名詞圖鑑</a>
+      </div>
+    </div>
+    <div class="still" aria-hidden="true">
+      <div class="pn tag"><b>今天讀什麼？</b><br>跟著箭頭：基礎 → 怎麼建 → 各部門 → 分析技術</div>
+      <img class="moka" src="ui/moka.png" alt=""><img class="cup" src="ui/cup.png" alt="">
+    </div>
+  </section>
+  <div class="pn root"><h2>商業智慧 BI</h2><p>把公司的資料，變成做決定用的資訊</p></div>
+  <div class="stem"></div>
+  <div class="zones">${z}</div>
+  <p class="order">讀法：先懂 BI 是什麼 → 學會建好資料 → 看各部門怎麼用 → 學找規律的方法</p>
+  <section class="howto">
+    <div class="pn"><img src="ui/i_play.png" alt=""><div><b>照階層讀</b><p>每章開頭有一棵知識樹：上層包含下層，箭頭是先後順序。先看樹，再讀內容。</p></div></div>
+    <div class="pn sk-pink"><img src="ui/k_q.png" alt=""><div><b>點名詞</b><p>有黃色底線的字都是專有名詞，點一下右邊會打開名詞卡：白話解釋、圖解、相關名詞。</p></div></div>
+    <div class="pn sk-green"><img src="ui/i_check.png" alt=""><div><b>自動記錄</b><p>看過的名詞會記在這台裝置上，地圖上每章的進度條會跟著長。</p></div></div>
+  </section>
+  <section class="bigfig"><h2>全書知識地圖</h2>${fig(D.mapFig, '全書知識地圖', D.mapNote)}</section>`;
+}
+
+function chapter(n) {
+  const c = CH[n], z = D.zones[c.zone], i = ORDER.indexOf(n);
+  const ctx = {ch: n, first: new Set()};
+  const prev = ORDER[i - 1], next = ORDER[i + 1];
+  const secs = c.sections.map((s, si) => `
+    <section class="pn sec" id="s${si}">
+      ${s.title ? `<h2>${R(s.title, ctx)}</h2>` : (si === 0 ? '<h2>本章重點</h2>' : '')}
+      ${s.blocks.map(b => block(b, ctx)).join('')}
+    </section>`).join('');
+  const terms = chTerms(n).map(id => tcard(T[id])).join('');
+  return `
+  <nav class="crumb" aria-label="位置"><a href="#home">全書地圖</a><span class="sep">›</span><span>${esc(z.name)}</span><span class="sep">›</span><span>第 ${n} 章</span></nav>
+  <div class="chhead">
+    <div><div class="k">第 ${n} 章 · ${esc(z.name)}</div><h1>${esc(c.title)}</h1>
+    <div class="meta">本章 ${chTerms(n).length} 個名詞，看過 ${chSeen(n)} 個</div></div>
+  </div>
+  <div class="chgrid">
+    <div>
+      <section class="pn layer ${SKIN[z.skin]}">
+        <h2>本章知識階層</h2>
+        <p class="lead">上層的概念包含下層，箭頭 → 表示先後順序或因果。先把這棵樹看一遍，再往下讀。</p>
+        <ul class="tree">${tree(c.tree, ctx, 0)}</ul>
+        ${c.fig != null ? fig(c.fig, c.figCap || '本章總圖', c.figNote) : ''}
+      </section>
+      ${secs}
+      <section class="pn sec" id="gloss"><h2>本章名詞（${chTerms(n).length}）</h2><p class="note">點卡片看白話解釋與圖解。打勾的是看過的。</p><div class="tgrid">${terms}</div></section>
+      <div class="pager">
+        ${prev ? `<a class="btn" href="#ch-${prev}"><img src="ui/ar0.png" alt="">第 ${prev} 章</a>` : '<span></span>'}
+        ${next ? `<a class="btn" href="#ch-${next}">第 ${next} 章<img src="ui/ar1.png" alt=""></a>` : `<a class="btn" href="#home">回全書地圖</a>`}
+      </div>
+    </div>
+    <aside class="toc pn"><h3>本章目錄</h3>
+      <a href="#" data-go="top">知識階層</a>
+      ${c.sections.map((s, si) => `<a href="#" data-go="s${si}">${esc((s.title || '本章重點').replace(/\*\*/g, '').replace(/[：:].*$/, ''))}</a>`).join('')}
+      <a href="#" data-go="gloss">本章名詞</a>
+    </aside>
+  </div>`;
+}
+
+function tcard(t) {
+  return `<button class="tcard" data-t="${t.id}"><b>${seen.has(t.id) ? '<img src="ui/i_check.png" alt="看過">' : ''}${esc(t.name)}</b><span>${esc(t.def)}</span></button>`;
+}
+
+let gFilter = 0;
+function glossary() {
+  const chs = gFilter ? [gFilter] : ORDER.slice().sort((a, b) => a - b);
+  return `
+  <div class="ghead"><div><h1>名詞圖鑑</h1><p>262 個名詞，依章節排列。看過 ${seen.size} 個。</p></div></div>
+  <div class="chips" role="group" aria-label="章節篩選">
+    <button class="chip${gFilter ? '' : ' on'}" data-f="0">全部</button>
+    ${[...Array(14)].map((_, k) => `<button class="chip${gFilter === k + 1 ? ' on' : ''}" data-f="${k + 1}">第 ${k + 1} 章</button>`).join('')}
+  </div>
+  ${chs.map(n => `<section class="pn gch ${SKIN[D.zones[CH[n].zone].skin]}"><h2><a href="#ch-${n}">第 ${n} 章　${esc(CH[n].title)}</a></h2><div class="tgrid">${chTerms(n).map(id => tcard(T[id])).join('')}</div></section>`).join('')}`;
+}
+
+/* ---------- drawer ---------- */
+let stack = [];
+function openTerm(id, push = true) {
+  const t = T[id]; if (!t) return;
+  if (push && stack[stack.length - 1] !== id) stack.push(id);
+  seen.add(id); save(); updProg();
+  document.querySelectorAll(`.tl[data-t="${id}"]`).forEach(a => a.classList.add('seen'));
+  const c = CH[t.ch], z = D.zones[c.zone];
+  const sec = t.sec != null ? c.sections[t.sec] : null;
+  const ctx = {ch: t.ch, self: id};
+  const path = t.path.length ? t.path : [c.title];
+  const rungs = [`<div class="rung zone">${esc(z.name)} › 第 ${t.ch} 章 ${esc(c.title)}</div>`]
+    .concat(path.map(p => `<div class="rung">${esc(p)}</div>`))
+    .concat([`<div class="rung me">${esc(t.name)}</div>`]);
+  const down = '<img class="down" src="ui/au3.png" alt="">';
+  const rel = t.rel.map(r => `<button data-t="${r}">${esc(T[r].name)}${T[r].ch !== t.ch ? ' · 第' + T[r].ch + '章' : ''}</button>`).join('');
+  const f = (() => {
+    for (const s of c.sections) for (const b of s.blocks) if (b.k === 'fig' && b.i === t.fig) return b;
+    return {i: t.fig, cap: c.figCap || '本章總圖', note: c.figNote};
+  })();
+  const same = t.same.map(s => `<button class="btn pink" data-t="${s}">第 ${T[s].ch} 章的「${esc(T[s].name)}」</button>`).join('');
+  $('#dbody').innerHTML = `
+    <div class="dcrumb"><a href="#home">全書</a> › ${esc(z.name)} › <a href="#ch-${t.ch}">第 ${t.ch} 章</a>${sec && sec.title ? ' › ' + esc(short(sec.title.replace(/\*\*/g, ''))) : ''}</div>
+    <div class="dname">${esc(t.name)}</div>
+    <span class="dch">第 ${t.ch} 章 · ${esc(c.title)}</span>
+    <div class="dsec"><h3><img src="ui/i_q.png" alt="">白話解釋</h3><p class="def">${R(t.def, ctx)}</p></div>
+    <div class="dsec"><h3><img src="ui/i_plus.png" alt="">它在知識樹的哪裡</h3>
+      <div class="ladder">${rungs.join(down)}${rel ? `${down}<div class="fan" aria-label="相關名詞">${rel}</div>` : ''}</div>
+      <p class="note">由上往下：區塊 → 章 → 本章知識階層 → 這個名詞${rel ? '；最下面是相關名詞，點了可以接著看' : ''}。</p>
+    </div>
+    <div class="dsec"><h3><img src="ui/i_play.png" alt="">${t.figStrong ? '圖解' : '這一節的圖解'}</h3>${fig(f.i, f.cap, f.note)}</div>
+    ${same ? `<div class="dsec"><h3><img src="ui/i_coin.png" alt="">別的章也有這個詞</h3><div class="dact">${same}</div></div>` : ''}
+    <div class="dact"><a class="btn" href="#ch-${t.ch}" data-jump="${id}"><img src="ui/i_play.png" alt="">到課文中看</a></div>`;
+  $('#dback').hidden = stack.length < 2;
+  const d = $('#drawer'); d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
+  $('#scrim').hidden = false;
+  $('#dbody').scrollTop = 0;
+  $('#dclose').focus({preventScroll: true});
+}
+function closeDrawer() {
+  const d = $('#drawer'); d.classList.remove('open'); d.setAttribute('aria-hidden', 'true');
+  $('#scrim').hidden = true; stack = [];
+}
+function updProg() { $('#prog').textContent = `已看 ${seen.size} / ${D.terms.length}`; }
+
+/* ---------- router ---------- */
+let pendingJump = null;
+function route() {
+  const h = location.hash.slice(1) || 'home';
+  let html, m;
+  document.querySelectorAll('.topnav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + h));
+  if ((m = h.match(/^term-(t\d{3})$/)) && T[m[1]]) { history.replaceState(null, '', '#ch-' + T[m[1]].ch); route(); openTerm(m[1]); return; }
+  if ((m = h.match(/^ch-(\d+)$/)) && CH[+m[1]]) { const n = +m[1]; visited.add(n); save(); html = chapter(n); document.title = `第 ${n} 章 ${CH[n].title}｜商業智慧學習地圖`; }
+  else if (h === 'terms') { html = glossary(); document.title = '名詞圖鑑｜商業智慧學習地圖'; }
+  else { html = home(); document.title = '商業智慧學習地圖'; }
+  const v = $('#view'); v.innerHTML = html; renderMath(v);
+  if (pendingJump) { const id = pendingJump; pendingJump = null; jumpTo(id); }
+  else window.scrollTo(0, 0);
+}
+function jumpTo(id) {
+  const t = T[id];
+  const el = document.getElementById('at-' + id) || (t.sec != null && document.getElementById('s' + t.sec)) || document.getElementById('gloss');
+  if (!el) return;
+  const det = el.closest('details'); if (det) det.open = true;
+  el.scrollIntoView({block: 'center'});
+  el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 3400);
+}
+
+/* ---------- search ---------- */
+let hits = [], hi = -1;
+function search(q) {
+  q = q.trim().toLowerCase();
+  const box = $('#sugg');
+  if (!q) { box.hidden = true; return; }
+  const score = t => {
+    if (t.name.toLowerCase() === q || t.al.some(a => a.toLowerCase() === q)) return 0;
+    if (t.al.some(a => a.toLowerCase().startsWith(q))) return 1;
+    if (t.al.some(a => a.toLowerCase().includes(q))) return 2;
+    if (t.def.toLowerCase().includes(q)) return 3;
+    return 9;
+  };
+  hits = D.terms.map(t => [score(t), t]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1].ch - b[1].ch).slice(0, 12).map(x => x[1]);
+  hi = -1;
+  box.innerHTML = hits.length ? hits.map((t, k) => `<button data-t="${t.id}" data-k="${k}">${esc(t.name)}<small>第 ${t.ch} 章</small></button>`).join('') : '<button disabled>找不到這個名詞</button>';
+  box.hidden = false;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const z = e.target.closest('#zoom'); if (z) { z.hidden = true; return; }
+  const img = e.target.closest('figure img');
+  if (img) { const zz = $('#zoom'); zz.querySelector('img').src = img.src; zz.querySelector('p').textContent = img.dataset.cap || ''; zz.hidden = false; return; }
+  const j = e.target.closest('[data-jump]');
+  if (j) {
+    e.preventDefault(); const id = j.dataset.jump; closeDrawer();
+    if (location.hash === '#ch-' + T[id].ch) jumpTo(id); else { pendingJump = id; location.hash = 'ch-' + T[id].ch; }
+    return;
+  }
+  const t = e.target.closest('[data-t]');
+  if (t) { e.preventDefault(); $('#sugg').hidden = true; openTerm(t.dataset.t); return; }
+  const g = e.target.closest('[data-go]');
+  if (g) { e.preventDefault(); const el = g.dataset.go === 'top' ? document.querySelector('.layer') : document.getElementById(g.dataset.go); if (el) el.scrollIntoView({block: 'start'}); return; }
+  const f = e.target.closest('[data-f]');
+  if (f) { gFilter = +f.dataset.f; $('#view').innerHTML = glossary(); return; }
+  if (e.target.closest('#dclose') || e.target.closest('#scrim')) { closeDrawer(); return; }
+  if (e.target.closest('#dback')) { stack.pop(); openTerm(stack[stack.length - 1], false); return; }
+  if (e.target.closest('#drawer a[href^="#"]')) closeDrawer();
+  if (!e.target.closest('.search')) $('#sugg').hidden = true;
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!$('#zoom').hidden) $('#zoom').hidden = true; else { closeDrawer(); $('#sugg').hidden = true; } }
+});
+$('#q').addEventListener('input', e => search(e.target.value));
+$('#q').addEventListener('focus', e => search(e.target.value));
+$('#q').addEventListener('keydown', e => {
+  const bs = [...$('#sugg').querySelectorAll('button[data-t]')];
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); if (!bs.length) return;
+    hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length;
+    bs.forEach((b, k) => b.classList.toggle('on', k === hi));
+  } else if (e.key === 'Enter' && bs.length) {
+    e.preventDefault(); openTerm(bs[Math.max(hi, 0)].dataset.t); $('#sugg').hidden = true; e.target.blur();
+  }
+});
+addEventListener('hashchange', () => { closeDrawer(); route(); });
+addEventListener('claude:export', e => e.detail.setRows && e.detail.setRows('#view', D ? D.terms.map(t => ({'名詞': t.name, '章': '第 ' + t.ch + ' 章', '白話解釋': t.def})) : []));
+
+/* ---------- boot ---------- */
+fetch('data.json').then(r => r.json()).then(d => {
+  D = d;
+  for (const c of D.chapters) CH[c.n] = c;
+  buildIndex(); updProg(); route();
+  if (!window.katex) addEventListener('load', () => renderMath($('#view')));
+}).catch(() => { $('#view').innerHTML = '<p class="loading">課本資料載入失敗，請重新整理頁面。</p>'; });
+}

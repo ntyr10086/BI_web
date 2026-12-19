@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>商業智慧學習地圖</title>
+<meta name="claude:search" content="《商業智慧與大數據分析》課本的互動學習網站，像一本像素風的咖啡館讀書地圖。從全書知識地圖進入 14 章，每章先看知識階層再讀重點；課文裡的專有名詞點一下就打開白話解釋卡，附圖解、在知識樹的位置與相關名詞。也可以在名詞圖鑑裡搜尋 262 個名詞。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#home"><img src="ui/cup.png" alt="" width="36" height="30"><span>商業智慧學習地圖</span></a>
+  <nav class="topnav">
+    <a href="#home">全書地圖</a>
+    <a href="#terms">名詞圖鑑</a>
+  </nav>
+  <div class="search">
+    <label for="q" class="sr">搜尋名詞</label>
+    <input id="q" type="search" placeholder="搜尋名詞，例如 KPI" autocomplete="off">
+    <div id="sugg" class="sugg" hidden></div>
+  </div>
+  <div class="prog" id="prog" title="看過的名詞">已看 0 / 262</div>
+</header>
+
+<main id="view"><p class="loading">正在打開課本…</p></main>
+
+<aside id="drawer" class="drawer" aria-hidden="true" aria-label="名詞解釋">
+  <div class="dbar">
+    <button id="dback" class="ibtn" hidden aria-label="上一個名詞"><img src="ui/ar0.png" alt=""></button>
+    <span class="dtitle">名詞卡</span>
+    <button id="dclose" class="ibtn" aria-label="關閉"><img src="ui/i_x.png" alt=""></button>
+  </div>
+  <div id="dbody" class="dbody"></div>
+</aside>
+<div id="scrim" class="scrim" hidden></div>
+
+<div id="zoom" class="zoom" hidden><img alt=""><p></p></div>
+
+<footer class="foot">
+  <p>內容整理自《商業智慧與大數據分析》課本重點筆記；介面素材：ToffeeCraft UI Bundle（Cozy、Pastel）。</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
