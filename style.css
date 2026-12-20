@@ -49,6 +49,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sugg button:hover,.sugg button.on{background:var(--hi)}
 .sugg small{color:var(--ink2);margin-inline-start:6px}
 .prog{font:15px/1 var(--pixel);color:var(--cream2);margin-inline-start:auto}
+.btn.sm{font-size:15px;min-height:40px;border-width:10px;padding:0 6px}
+.btn.sm img{width:21px;height:21px}
+.modal{position:fixed;inset:0;z-index:45;display:grid;place-items:center;padding:16px;background:rgba(20,12,10,.6)}
+.mbox{width:min(520px,100%);max-height:92vh;overflow:auto}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mhead h2{font-size:24px}
+.lab{display:block;font:16px var(--pixel);margin:14px 0 6px}
+.mbox textarea{width:100%;font:16px/1.4 ui-monospace,Consolas,monospace;padding:8px 10px;border:3px solid #8a574e;background:#fffdf8;color:var(--ink);resize:vertical;word-break:break-all}
+.mbox .btn{margin-top:8px}
+.msg{min-height:1.5em;margin:10px 0 0;font-weight:700;color:#2f6b3a}
+.msg.err{color:#a3332a}
 
 main{max-width:1240px;margin:0 auto;padding:22px clamp(12px,3vw,32px) 40px}
 .loading{font:20px var(--pixel)}
@@ -199,6 +210,7 @@ figcaption b{font-family:var(--pixel);font-weight:400;font-size:16px;margin-inli
   .zones,.howto{grid-template-columns:minmax(0,1fr)}
   .chhead{grid-template-columns:minmax(0,1fr)}
   .prog{display:none}
+  .top .btn.sm{margin-inline-start:auto}
   .drawer{top:auto;height:88vh;width:100vw;border-inline-start:0;border-top:8px solid #2b1d1b;transform:translateY(105%)}
   .drawer.open{transform:none}
   .sec table{font-size:13.5px}

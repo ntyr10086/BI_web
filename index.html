@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>商業智慧學習地圖</title>
-<meta name="claude:search" content="《商業智慧與大數據分析》課本的互動學習網站，像一本像素風的咖啡館讀書地圖。從全書知識地圖進入 14 章，每章先看知識階層再讀重點；課文裡的專有名詞點一下就打開白話解釋卡，附圖解、在知識樹的位置與相關名詞。也可以在名詞圖鑑裡搜尋 262 個名詞。">
+<meta name="claude:search" content="《商業智慧與大數據分析》課本的互動學習網站，像一本像素風的咖啡館讀書地圖。從全書知識地圖進入 14 章，每章先看知識階層再讀重點；課文裡的專有名詞點一下就打開白話解釋卡，附圖解、在知識樹的位置與相關名詞。學習進度可以用進度代碼搬到另一台裝置。也可以在名詞圖鑑裡搜尋 262 個名詞。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@400;700&display=swap">
@@ -24,6 +24,7 @@
     <div id="sugg" class="sugg" hidden></div>
   </div>
   <div class="prog" id="prog" title="看過的名詞">已看 0 / 262</div>
+  <button class="btn sm" id="codeBtn"><img src="ui/i_coin.png" alt="">進度代碼</button>
 </header>
 
 <main id="view"><p class="loading">正在打開課本…</p></main>
@@ -38,6 +39,20 @@
 </aside>
 <div id="scrim" class="scrim" hidden></div>
 
+<div id="codeBox" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+  <div class="pn sk-green mbox">
+    <div class="mhead"><h2 id="codeTitle">進度代碼</h2><button class="ibtn" id="codeClose" aria-label="關閉"><img src="ui/i_x.png" alt=""></button></div>
+    <p class="note">把看過的名詞和讀過的章節變成一串文字。複製後，到另一台手機或電腦打開這個網站，貼到下面的格子按「還原」就好。</p>
+    <label class="lab" for="codeOut">我的進度代碼</label>
+    <textarea id="codeOut" readonly rows="3"></textarea>
+    <button class="btn" id="codeCopy"><img src="ui/i_check.png" alt="">複製代碼</button>
+    <label class="lab" for="codeIn">貼上別台裝置的代碼</label>
+    <textarea id="codeIn" rows="3" placeholder="BI1-……"></textarea>
+    <button class="btn pink" id="codeLoad"><img src="ui/i_play.png" alt="">還原進度</button>
+    <p class="msg" id="codeMsg" role="status"></p>
+    <p class="note">還原會把兩邊的進度合併，原本看過的不會消失。</p>
+  </div>
+</div>
 <div id="zoom" class="zoom" hidden><img alt=""><p></p></div>
 
 <footer class="foot">

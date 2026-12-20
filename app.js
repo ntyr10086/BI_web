@@ -295,7 +295,7 @@ document.addEventListener('click', e => {
   if (!e.target.closest('.search')) $('#sugg').hidden = true;
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!$('#zoom').hidden) $('#zoom').hidden = true; else { closeDrawer(); $('#sugg').hidden = true; } }
+  if (e.key === 'Escape') { if (!$('#codeBox').hidden) $('#codeBox').hidden = true; else if (!$('#zoom').hidden) $('#zoom').hidden = true; else { closeDrawer(); $('#sugg').hidden = true; } }
 });
 $('#q').addEventListener('input', e => search(e.target.value));
 $('#q').addEventListener('focus', e => search(e.target.value));
@@ -311,6 +311,51 @@ $('#q').addEventListener('keydown', e => {
 });
 addEventListener('hashchange', () => { closeDrawer(); route(); });
 addEventListener('claude:export', e => e.detail.setRows && e.detail.setRows('#view', D ? D.terms.map(t => ({'名詞': t.name, '章': '第 ' + t.ch + ' 章', '白話解釋': t.def})) : []));
+
+/* ---------- progress code ---------- */
+// BI1- + base64url of bitmap: 262 bits for terms (t000…), then 14 bits for chapters 1…14
+function makeCode() {
+  const n = D.terms.length, bytes = new Uint8Array(Math.ceil((n + 14) / 8));
+  const set = k => bytes[k >> 3] |= 1 << (k & 7);
+  D.terms.forEach((t, k) => seen.has(t.id) && set(k));
+  for (let c = 1; c <= 14; c++) if (visited.has(c)) set(n + c - 1);
+  let b = ''; bytes.forEach(x => b += String.fromCharCode(x));
+  return 'BI1-' + btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function readCode(code) {
+  const m = code.replace(/\s+/g, '').match(/^BI1-([A-Za-z0-9_-]+)$/);
+  if (!m) return null;
+  let b;
+  try { b = atob(m[1].replace(/-/g, '+').replace(/_/g, '/')); } catch (e) { return null; }
+  const n = D.terms.length;
+  if (b.length !== Math.ceil((n + 14) / 8)) return null;
+  const has = k => (b.charCodeAt(k >> 3) >> (k & 7)) & 1;
+  const terms = D.terms.filter((t, k) => has(k)).map(t => t.id);
+  const chs = []; for (let c = 1; c <= 14; c++) if (has(n + c - 1)) chs.push(c);
+  return {terms, chs};
+}
+function openCode() {
+  $('#codeOut').value = makeCode(); $('#codeIn').value = ''; $('#codeMsg').textContent = '';
+  $('#codeBox').hidden = false; $('#codeOut').focus(); $('#codeOut').select();
+}
+$('#codeBtn').addEventListener('click', () => D && openCode());
+$('#codeClose').addEventListener('click', () => $('#codeBox').hidden = true);
+$('#codeBox').addEventListener('click', e => { if (e.target.id === 'codeBox') $('#codeBox').hidden = true; });
+$('#codeCopy').addEventListener('click', async () => {
+  const out = $('#codeOut'), msg = $('#codeMsg'); msg.classList.remove('err');
+  try { await navigator.clipboard.writeText(out.value); msg.textContent = '已複製，到另一台裝置貼上就好。'; }
+  catch (e) { out.focus(); out.select(); msg.textContent = '這裡不能自動複製，代碼已經選取好了，請長按或按 Ctrl+C 複製。'; }
+});
+$('#codeLoad').addEventListener('click', () => {
+  const msg = $('#codeMsg'), r = readCode($('#codeIn').value);
+  msg.classList.toggle('err', !r);
+  if (!r) { msg.textContent = '這串代碼看不懂，請確認是從「進度代碼」複製的完整內容（BI1- 開頭）。'; return; }
+  const before = seen.size;
+  r.terms.forEach(id => seen.add(id)); r.chs.forEach(c => visited.add(c)); save(); updProg();
+  $('#codeOut').value = makeCode();
+  msg.textContent = `還原好了：多了 ${seen.size - before} 個看過的名詞，現在共 ${seen.size} 個。`;
+  route();
+});
 
 /* ---------- boot ---------- */
 fetch('data.json').then(r => r.json()).then(d => {
