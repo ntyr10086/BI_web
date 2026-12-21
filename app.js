@@ -130,15 +130,31 @@ function home() {
   <section class="bigfig"><h2>全書知識地圖</h2>${fig(D.mapFig, '全書知識地圖', D.mapNote)}</section>`;
 }
 
+function secExam(n) {
+  const by = {}, put = (s, k, v) => { const o = by[s == null ? 'x' : s] = by[s == null ? 'x' : s] || {q: [], c: [], mc: [], qa: []}; o[k].push(v); };
+  for (const [id, L] of Object.entries(D.exam.ql)) if (L.ch === n) put(L.keys.length ? L.keys[0].s : L.secs[0], 'q', id);
+  for (const [id, c] of Object.entries(D.exam.cards)) if (c.ch === n) put(c.s, 'c', id);
+  for (const k of ['mc', 'qa']) for (const [id, q] of Object.entries(D.exam.book[k])) if (q.ch === n) put(q.s, k, id);
+  return by;
+}
+function secExamHTML(o, title) {
+  if (!o) return '';
+  const total = o.q.length + o.c.length + o.mc.length + o.qa.length;
+  if (!total) return '';
+  return `<details class="secx"><summary>${title}（${total}）</summary>
+    ${group('BI 規劃師參考題', o.q.sort((a, b) => a - b), rqHTML, '題')}${group('重點填空卡', o.c.sort((a, b) => a - b), clozeHTML, '張')}${group('課本章末選擇題', o.mc, mcHTML, '題')}${group('課本章末問答題', o.qa, qaHTML, '題')}</details>`;
+}
 function chapter(n) {
   const c = CH[n], z = D.zones[c.zone], i = ORDER.indexOf(n);
   const ctx = {ch: n, first: new Set()};
   const prev = ORDER[i - 1], next = ORDER[i + 1];
+  const SX = secExam(n);
   const secs = c.sections.map((s, si) => `
     <section class="pn sec" id="s${si}">
       ${s.title ? `<h2>${R(s.title, ctx)}</h2>` : (si === 0 ? '<h2>本章重點</h2>' : '')}
       ${s.blocks.map(b => block(b, ctx)).join('')}
-    </section>`).join('');
+      ${secExamHTML(SX[si], '本節考點')}
+    </section>`).join('') + (SX.x ? `<section class="pn sec">${secExamHTML(SX.x, '本章其他考點')}</section>` : '');
   const terms = chTerms(n).map(id => tcard(T[id])).join('');
   return `
   <nav class="crumb" aria-label="位置"><a href="#home">全書地圖</a><span class="sep">›</span><span>${esc(z.name)}</span><span class="sep">›</span><span>第 ${n} 章</span></nav>
