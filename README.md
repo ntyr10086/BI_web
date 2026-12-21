@@ -6,4 +6,5 @@
 
 - 純靜態網站，直接用 GitHub Pages 發佈（Settings → Pages → Deploy from a branch → `main` / root）。
 - `data.json`：章節、知識階層、262 個名詞；`fig/`：138 張圖解；`ui/`：ToffeeCraft UI Bundle（Cozy、Pastel）切圖。
+- 每張名詞卡都連到「課本重點」（本章提到它的重點條目，可跳到那一節）和「考點」（相關的填空卡、課本章末選擇題／問答題，答案先遮住）；填空卡也反向連回名詞卡與課本重點。連結是 `data.json` 的 `terms[].key`、`terms[].exam` 與 `exam`，以及 `cloze/data.json` 的 `cards[].terms`、`cards[].key`。
 - `cloze/`：重點填空練習（https://ntyr10086.github.io/BI_web/cloze/）。把 BI 規劃師 260 題參考題整理成 241 張填空卡，答案預設遮住、點格子或按鈕才顯示；`cloze/data.json` 含卡片與原題。素材：ToffeeCraft Cat Mega Pack 免費版。

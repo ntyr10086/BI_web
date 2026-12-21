@@ -216,3 +216,27 @@ figcaption b{font-family:var(--pixel);font-weight:400;font-size:16px;margin-inli
   .sec table{font-size:13.5px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- 名詞卡：課本重點與考點 ---------- */
+.xb{font:13px/1 var(--pixel);font-style:normal;color:#fff;background:var(--accent);padding:4px 6px;margin-top:4px}
+.kp{background:#fffdf8;border-left:6px solid var(--frame);padding:8px 12px;margin:0 0 10px}
+.kp p{margin:0 0 4px;font-size:15.5px;line-height:1.7}
+.klink{border:0;background:none;padding:6px 0;min-height:36px;font:14.5px var(--pixel);color:var(--link);text-align:start;cursor:pointer}
+.klink:hover{text-decoration:underline}
+.xg{font:16px var(--pixel);margin:14px 0 8px;color:var(--ink2)}
+.xq{background:#fff;border:3px solid rgba(138,87,78,.45);box-shadow:3px 3px 0 rgba(138,87,78,.2);padding:10px 12px;margin:0 0 10px}
+.xh{font:13.5px var(--pixel);color:var(--ink2);margin-bottom:4px}
+.xs{margin:0;font-size:15.5px;line-height:1.9}
+.xo{margin:6px 0 0;padding-inline-start:20px;font-size:15px}
+.xans{margin-top:8px}
+.xtip{margin:0;background:var(--pgreen);padding:8px 10px;font-size:15px}
+.xtip b{display:block;font-family:var(--pixel);color:#2f6b45}
+.xans details{margin-top:6px;font-size:14.5px}
+.xans summary,.xmore>summary{cursor:pointer;color:var(--link);font:14.5px var(--pixel);padding:6px 0}
+.xans ul{padding-inline-start:20px;margin:4px 0}
+.xans li.ok{color:#2f6b45;font-weight:700}
+.xbtn{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.mini{display:inline-flex;align-items:center;min-height:36px;padding:4px 10px;border:3px solid var(--frame);background:#f3e6d6;color:var(--ink);font:14.5px var(--pixel);text-decoration:none;cursor:pointer}
+.mini:hover{background:var(--hi)}
+.xq .blank{display:inline-block;min-width:4.5em;min-height:30px;margin:0 2px;padding:0 6px;border:0;border-bottom:3px solid var(--frame);background:#e7dccf;color:transparent;font:inherit;line-height:1.6;cursor:pointer;vertical-align:baseline}
+.xq .blank.show{color:var(--link);background:var(--hi);font-weight:700}

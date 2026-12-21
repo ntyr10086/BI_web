@@ -81,3 +81,12 @@ footer{text-align:center;font-size:13px;color:var(--ink2);padding:10px 16px 30px
 @media (max-width:560px){.sent{font-size:17px}.brand h1{font-size:18px}.meter{margin-inline-start:0;width:100%}.bar{flex:1}}
 @media (prefers-reduced-motion:reduce){.mochi{animation:none}}
 @media (max-width:560px){.chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}.chips button{flex:none}}
+
+/* 連到學習地圖的課本重點與名詞卡 */
+.links{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:10px;padding-top:8px;border-top:2px dashed var(--line);font-size:14.5px}
+.links .lt{font:13.5px var(--pixel);color:var(--ink2)}
+.links .lt:not(:first-child){margin-inline-start:6px}
+.lk{display:inline-flex;align-items:center;min-height:32px;padding:2px 8px;border:2px solid var(--line);background:var(--paper);color:#9a3e2c;text-decoration:none}
+.lk:hover{background:var(--pink)}
+.lk.key{border-color:var(--green2);background:var(--green);color:var(--ink)}
+.card.hl{outline:4px solid #ffd36b;outline-offset:3px}
