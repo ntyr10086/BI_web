@@ -254,3 +254,6 @@ figcaption b{font-family:var(--pixel);font-weight:400;font-size:16px;margin-inli
 .chipsx{display:flex;flex-wrap:wrap;gap:8px}
 .tchip{min-height:36px;padding:4px 10px;border:3px solid rgba(138,87,78,.5);background:#fff;color:var(--link);font-size:15px;cursor:pointer}
 .tchip:hover{background:var(--hi)}
+.mini.on{background:var(--hi)}
+.czbox{margin-top:10px}
+.czbox:empty{display:none}

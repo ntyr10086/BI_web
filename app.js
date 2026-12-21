@@ -170,8 +170,9 @@ function chapter(n) {
 }
 
 const xCount = t => t.exam ? t.exam.c.length + t.exam.mc.length + t.exam.qa.length : 0;
+const xAll = t => xCount(t) + qOf(t.id).length;
 function tcard(t) {
-  const n = xCount(t);
+  const n = xAll(t);
   return `<button class="tcard" data-t="${t.id}"><b>${seen.has(t.id) ? '<img src="ui/i_check.png" alt="看過">' : ''}${esc(t.name)}</b><span>${esc(t.def)}</span>${n ? `<em class="xb">考點 ${n}</em>` : ''}</button>`;
 }
 
@@ -220,8 +221,18 @@ function group(title, ids, fn, more) {
   const head = ids.slice(0, 3).map(fn).join(''), rest = ids.slice(3);
   return `<h4 class="xg">${title}（${ids.length}）</h4>${head}${rest.length ? `<details class="xmore"><summary>再看 ${rest.length} ${more}</summary>${rest.map(fn).join('')}</details>` : ''}`;
 }
+let QBY = null;
+const qOf = id => {
+  if (!QBY) { QBY = {}; for (const [n, L] of Object.entries(D.exam.ql)) for (const i of L.terms) (QBY[i] = QBY[i] || []).push(n); }
+  return QBY[id] || [];
+};
 function examHTML(t) {
-  if (!xCount(t)) return '<p class="note">這個名詞目前沒有對應的考題。先把上面的重點看懂就好。</p>';
+  const qn = qOf(t.id);
+  const qs = qn.length ? `<h4 class="xg">參考題（${qn.length}）</h4><div class="chipsx">${qn.map(n => `<a class="mini" href="#exam-${n}">第 ${n} 題</a>`).join('')}</div>` : '';
+  return qs + examHTML0(t);
+}
+function examHTML0(t) {
+  if (!xCount(t)) return qOf(t.id).length ? '' : '<p class="note">這個名詞目前沒有對應的考題。先把上面的重點看懂就好。</p>';
   return group('重點填空卡（BI 規劃師參考題）', t.exam.c, clozeHTML, '張')
     + group('課本章末選擇題', t.exam.mc, mcHTML, '題')
     + group('課本章末問答題', t.exam.qa, qaHTML, '題')
@@ -237,7 +248,7 @@ function qCard(n) {
     : L.secs.length ? `<div class="dact">${L.secs.map(s => `<button class="mini" data-sec="${L.ch}-${s}">第 ${L.ch} 章 › ${secName(L.ch, s)} →</button>`).join('')}</div>`
     : `<div class="dact"><a class="mini" href="#ch-${L.ch}">第 ${L.ch} 章 ${esc(CH[L.ch].title)} →</a></div>`;
   const terms = L.terms.map(i => `<button class="tchip" data-t="${i}">${esc(T[i].name)}</button>`).join('');
-  const cards = L.cards.map(c => `<a class="mini" href="${CLOZE}#c${c}" target="_blank" rel="noopener">填空卡 #${c}</a>`).join('');
+  const cards = L.cards.map(c => `<button class="mini" data-cz="${c}" aria-expanded="false">填空卡 #${c}</button>`).join('');
   return `<li class="pn qc" id="q${n}">
     <div class="xh">參考題第 ${n} 題 · 第 ${L.ch} 章 ${esc(CH[L.ch].title)}</div>
     <p class="qq">${esc(q.q)}</p>
@@ -245,8 +256,9 @@ function qCard(n) {
     <div class="xans" hidden><p class="xtip"><b>答案 ${q.a}</b>${L.doubt ? esc(L.doubt) : '答案在上面標成綠色了，對照下面的課本重點理解原因。'}</p></div>
     <div class="xbtn"><button class="mini" data-xr>顯示答案</button></div>
     <div class="qlinks">
+      <h4 class="xg">考點名詞卡</h4><div class="chipsx">${terms}</div>
       <h4 class="xg">課本重點</h4>${keys}
-      ${terms || cards ? `<h4 class="xg">考點</h4><div class="chipsx">${terms}${cards}</div>` : ''}
+      ${cards ? `<h4 class="xg">填空卡</h4><div class="chipsx">${cards}</div><div class="czbox"></div>` : ''}
     </div>
   </li>`;
 }
@@ -290,7 +302,7 @@ function openTerm(id, push = true) {
     <span class="dch">第 ${t.ch} 章 · ${esc(c.title)}</span>
     <div class="dsec"><h3><img src="ui/i_q.png" alt="">白話解釋</h3><p class="def">${R(t.def, ctx)}</p></div>
     ${t.key.length || t.sec != null ? `<div class="dsec"><h3><img src="ui/i_check.png" alt="">課本重點</h3>${keyHTML(t, ctx)}</div>` : ''}
-    <div class="dsec"><h3><img src="ui/k_q.png" alt="">考點${xCount(t) ? `（${xCount(t)}）` : ''}</h3>${examHTML(t)}</div>
+    <div class="dsec"><h3><img src="ui/k_q.png" alt="">考點${xAll(t) ? `（${xAll(t)}）` : ''}</h3>${examHTML(t)}</div>
     <div class="dsec"><h3><img src="ui/i_plus.png" alt="">它在知識樹的哪裡</h3>
       <div class="ladder">${rungs.join(down)}${rel ? `${down}<div class="fan" aria-label="相關名詞">${rel}</div>` : ''}</div>
       <p class="note">由上往下：區塊 → 章 → 本章知識階層 → 這個名詞${rel ? '；最下面是相關名詞，點了可以接著看' : ''}。</p>
@@ -379,7 +391,15 @@ document.addEventListener('click', e => {
     if (location.hash === '#ch-' + n) jumpTo({sec: s}); else { pendingJump = {sec: s}; location.hash = 'ch-' + n; }
     return;
   }
-  const bl = e.target.closest('#drawer .blank');
+  const cz = e.target.closest('[data-cz]');
+  if (cz) {
+    const box = cz.closest('.qc').querySelector('.czbox'), id = cz.dataset.cz;
+    const have = box.querySelector(`[data-czid="${id}"]`);
+    if (have) { have.remove(); cz.setAttribute('aria-expanded', 'false'); cz.classList.remove('on'); }
+    else { box.insertAdjacentHTML('beforeend', clozeHTML(id).replace('<div class="xq">', `<div class="xq" data-czid="${id}">`)); cz.setAttribute('aria-expanded', 'true'); cz.classList.add('on'); }
+    return;
+  }
+  const bl = e.target.closest('.xq .blank');
   if (bl) { bl.classList.add('show'); const q = bl.closest('.xq'); if ([...q.querySelectorAll('.blank')].every(b => b.classList.contains('show'))) showAns(q, true); return; }
   const xr = e.target.closest('[data-xr]');
   if (xr) { const q = xr.closest('.xq, .qc'); showAns(q, q.querySelector('.xans').hidden); return; }
@@ -397,7 +417,7 @@ document.addEventListener('click', e => {
   if (!e.target.closest('.search')) $('#sugg').hidden = true;
 });
 function showAns(q, on) {
-  q.querySelectorAll('.blank').forEach(b => b.classList.toggle('show', on));
+  if (q.classList.contains('xq')) q.querySelectorAll('.blank').forEach(b => b.classList.toggle('show', on));
   q.querySelector('.xans').hidden = !on;
   q.querySelectorAll('.qo li[data-ok]').forEach(li => li.classList.toggle('ok', on));
   const b = q.querySelector('[data-xr]'); if (b) b.textContent = on ? '藏起答案' : '顯示答案';
