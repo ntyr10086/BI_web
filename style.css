@@ -265,3 +265,6 @@ figcaption b{font-family:var(--pixel);font-weight:400;font-size:16px;margin-inli
 .xsrc{margin-top:8px;background:#fffaf0;border:2px solid rgba(138,87,78,.35);border-left:6px solid #c9a25e;padding:8px 10px}
 .xsrc>b{display:block;font:14px var(--pixel);color:#7a5a1e;margin-bottom:2px}
 .xsrc p{margin:2px 0 0;font-size:15px;line-height:1.8;color:var(--ink)}
+.xsrc.org{background:#f6f8ff;border-left-color:#7b8fc9}
+.xsrc.org>b{color:#3f4f86}
+.xsrc.org small{display:block;margin-top:4px;font-size:12px;color:#8a8a99}
