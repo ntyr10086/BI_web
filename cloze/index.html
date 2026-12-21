@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BI 重點填空練習</title>
+<meta name="claude:search" content="把 BI 規劃師 260 題參考題的知識，整理成 241 張重點填空卡。答案預設遮住，點空格或按「顯示答案」才看得到，可以標記會了或再練，按章節篩選與隨機出題。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@400;700&display=swap">
+<link rel="stylesheet" href="cloze.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mochi" aria-hidden="true"></span><h1>BI 重點填空練習</h1></div>
+  <a class="back" href="https://ntyr10086.github.io/BI_web/">← 回學習地圖</a>
+  <div class="meter" aria-live="polite">
+    <div class="bar"><i id="barFill"></i></div>
+    <span id="meterTxt">已會 0 / 0</span>
+  </div>
+</header>
+
+<main>
+  <section class="intro">
+    <img class="bub" src="img/bub_c.png" alt="" width="42" height="36">
+    <p>每張卡是一個考試重點，<b>灰色格子</b>就是答案。先自己想，再<b>點格子</b>或按 <img class="ico" src="img/b_q.png" alt="">「顯示答案」。看完按 <img class="ico" src="img/b_check.png" alt="">會了，或 <img class="ico" src="img/b_x.png" alt="">再練。</p>
+  </section>
+
+  <nav class="chips" id="chips" aria-label="章節"></nav>
+
+  <div class="tools">
+    <div class="seg" role="group" aria-label="篩選">
+      <button data-f="all" class="on">全部</button>
+      <button data-f="todo">還沒會</button>
+      <button data-f="again">再練</button>
+      <button data-f="done">已會</button>
+    </div>
+    <button class="pbtn" id="shuffle"><img src="img/b_play.png" alt="">隨機順序</button>
+    <button class="pbtn" id="toggleAll"><img src="img/b_q.png" alt="">全部顯示</button>
+    <button class="pbtn ghost" id="reset">清除紀錄</button>
+  </div>
+
+  <p class="count" id="count"></p>
+  <ol class="cards" id="cards"></ol>
+  <p class="empty" id="empty" hidden><img src="img/bigcat.png" alt="" class="sleepcat" width="172" height="128">這裡沒有卡片了，換個篩選看看吧。</p>
+</main>
+
+<footer>題目來源：中華企業資源規劃學會 BI 規劃師參考題（商業智慧與大數據分析第四版）。像素素材：ToffeeCraft Cat Mega Pack（免費版）。</footer>
+<script src="cloze.js"></script>
+</body>
+</html>
