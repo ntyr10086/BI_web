@@ -259,3 +259,6 @@ figcaption b{font-family:var(--pixel);font-weight:400;font-size:16px;margin-inli
 .czbox:empty{display:none}
 .xo li.ok{color:#2f6b45;font-weight:700;background:var(--pgreen)}
 .oq{margin-top:10px;padding-top:8px;border-top:2px dashed rgba(138,87,78,.3)}
+.secx{margin-top:14px;border-top:3px dashed rgba(138,87,78,.4);padding-top:8px}
+.secx>summary{cursor:pointer;font:17px var(--pixel);color:var(--link);padding:8px 0;min-height:40px}
+.secx[open]>summary{margin-bottom:6px}

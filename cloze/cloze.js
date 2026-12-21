@@ -153,5 +153,5 @@
   }
   addEventListener('hashchange', goCard);
 
-  fetch('data.json').then(r => r.json()).then(d => { D = d; chips(); render(); goCard(); });
+  fetch('data.json?v=20261221d').then(r => r.json()).then(d => { D = d; chips(); render(); goCard(); });
 })();
