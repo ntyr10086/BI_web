@@ -4,6 +4,8 @@
   const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   let D, marks = {}, ch = 0, filt = 'all', order = null, allShown = false;
   try { marks = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  // 學習地圖網址：在 BI_web/cloze 底下用相對路徑，其他地方（BI_word_web、預覽）用 GitHub Pages 網址
+  const MAP = /\/BI_web\/cloze\//i.test(location.pathname) ? '../' : 'https://ntyr10086.github.io/BI_web/';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(marks)); } catch (e) {} };
 
   function sentence(c) {
@@ -26,7 +28,15 @@
         <button class="src" data-a="orig" aria-expanded="false">看原題（第 ${c.src.join('、')} 題）</button>
       </div>
       <div class="orig" hidden></div>
+      ${linksHTML(c)}
     </li>`;
+  }
+
+  function linksHTML(c) {
+    const ts = (c.terms || []).map(i => `<a class="lk" href="${MAP}#term-${i}" target="_blank" rel="noopener">${esc(D.tn[i])}</a>`).join('');
+    const k = c.key ? `<a class="lk key" href="${MAP}#ch-${c.ch}-s${c.key.s}" target="_blank" rel="noopener">第 ${c.ch} 章重點：${esc(c.key.title)} →</a>` : '';
+    if (!ts && !k) return '';
+    return `<div class="links">${k ? `<span class="lt">課本重點</span>${k}` : ''}${ts ? `<span class="lt">名詞卡</span>${ts}` : ''}</div>`;
   }
 
   function origHTML(c) {
@@ -128,5 +138,20 @@
     }
   });
 
-  fetch('data.json').then(r => r.json()).then(d => { D = d; chips(); render(); });
+  // #c12 → 直接跳到第 12 張卡
+  function goCard() {
+    const m = location.hash.match(/^#c(\d+)$/); if (!m) return;
+    const c = D.cards.find(x => x.id === +m[1]); if (!c) return;
+    if (!list().some(x => x.id === c.id)) {
+      ch = 0; filt = 'all';
+      document.querySelectorAll('#chips button').forEach(b => b.classList.toggle('on', b.dataset.c === '0'));
+      document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.f === 'all'));
+      render();
+    }
+    const li = document.querySelector(`.card[data-id="${c.id}"]`);
+    li.scrollIntoView({block: 'center'}); li.classList.add('hl'); setTimeout(() => li.classList.remove('hl'), 3000);
+  }
+  addEventListener('hashchange', goCard);
+
+  fetch('data.json').then(r => r.json()).then(d => { D = d; chips(); render(); goCard(); });
 })();
