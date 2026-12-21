@@ -122,7 +122,9 @@
       document.querySelectorAll('.card').forEach(li => revealCard(li, allShown));
       t.lastChild.textContent = allShown ? '全部藏起' : '全部顯示';
     } else if (t.id === 'reset') {
-      if (Object.keys(marks).length && confirm('要清除全部「會了／再練」紀錄嗎？')) { marks = {}; save(); render(); }
+      if (!Object.keys(marks).length) return;
+      if (t.dataset.arm) { marks = {}; save(); render(); delete t.dataset.arm; t.textContent = '清除紀錄'; }
+      else { t.dataset.arm = 1; t.textContent = '再按一次確認清除'; }
     }
   });
 
