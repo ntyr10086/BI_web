@@ -214,18 +214,19 @@ function keyHTML(t, ctx) {
   }
   return t.key.map(k => `<div class="kp"><p>${R(k.t, ctx)}</p><button class="klink" data-sec="${t.ch}-${k.s}">第 ${t.ch} 章 › ${secName(t.ch, k.s)}　看整節 →</button></div>`).join('');
 }
+const kpHTML = (ch, k) => k ? `<div class="xsrc"><b>相關重點　第 ${ch} 章 › ${secName(ch, k.s)}</b><p>${R(k.t, {ch})}</p><button class="klink" data-sec="${ch}-${k.s}">看整節 →</button></div>` : '';
 const blanks = raw => esc(raw).replace(/\[\[(.+?)\]\]/g, (_, a) => `<button class="blank" aria-label="答案，點一下顯示">${a}</button>`);
 function clozeHTML(id) {
   const c = D.exam.cards[id];
   const orig = c.src.map(n => { const q = D.exam.qs[n]; return `<div class="oq"><div class="xh">原題：參考題第 ${n} 題</div><p class="xs">${esc(q.q)}</p><ul class="xo">${Object.entries(q.o).map(([k, v]) => `<li${k === q.a ? ' data-ok' : ''}>(${k}) ${esc(v)}</li>`).join('')}</ul><div class="xbtn"><a class="mini" href="#exam-${n}">看這題的重點與考點</a></div>${bookBox(n)}</div>`; }).join('');
   return `<div class="xq"><div class="xh">填空卡 #${id} · 第 ${c.ch} 章</div><p class="xs">${blanks(c.t)}</p>
-    <div class="xans" hidden><p class="xtip"><b>白話</b>${esc(c.tip)}</p></div>
+    <div class="xans" hidden><p class="xtip"><b>白話</b>${esc(c.tip)}</p>${kpHTML(c.ch, c.kp)}</div>
     <div class="xbtn"><button class="mini" data-xr>顯示答案</button><a class="mini" href="${CLOZE}#c${id}" target="_blank" rel="noopener">到填空練習做這張</a></div>${orig}</div>`;
 }
 function mcHTML(id, inner) {
   const q = D.exam.book.mc[id];
   return `<div class="xq"><div class="xh">課本第 ${q.ch} 章選擇題第 ${q.no} 題</div><p class="xs">${esc(q.q)}</p><ul class="xo">${q.o.map((o, k) => `<li${'ABCD'[k] === q.a ? ' data-ok' : ''}>${esc(o)}</li>`).join('')}</ul>
-    <div class="xans" hidden><p class="xtip"><b>答案 ${esc(q.a)}${q.u ? '（較不確定）' : ''}</b>${esc(q.e)}</p></div>
+    <div class="xans" hidden><p class="xtip"><b>答案 ${esc(q.a)}${q.u ? '（較不確定）' : ''}</b>${esc(q.e)}</p>${kpHTML(q.ch, q.kp)}</div>
     <div class="xbtn"><button class="mini" data-xr>顯示答案</button></div>${inner ? '' : refLinks(q)}</div>`;
 }
 const bookOf = n => (D.exam.ql[n].book || []).map(b => b.k === 'mc' ? mcHTML(b.id, true) : qaHTML(b.id, true)).join('');
@@ -237,12 +238,12 @@ function bookBox(n) {
 function rqHTML(n) {
   const q = D.exam.qs[n], L = D.exam.ql[n];
   return `<div class="xq"><div class="xh">參考題第 ${n} 題 · 第 ${L.ch} 章</div><p class="xs">${esc(q.q)}</p><ul class="xo">${Object.entries(q.o).map(([k, v]) => `<li${k === q.a ? ' data-ok' : ''}>(${k}) ${esc(v)}</li>`).join('')}</ul>
-    <div class="xans" hidden><p class="xtip"><b>答案 ${q.a}</b>${L.doubt ? esc(L.doubt) : ''}</p></div>
+    <div class="xans" hidden><p class="xtip"><b>答案 ${q.a}</b>${L.doubt ? esc(L.doubt) : ''}</p>${kpHTML(L.ch, L.keys[0])}</div>
     <div class="xbtn"><button class="mini" data-xr>顯示答案</button><a class="mini" href="#exam-${n}">看這題的重點與考點</a></div>${bookBox(n)}</div>`;
 }
 function qaHTML(id, inner) {
   const q = D.exam.book.qa[id];
-  return `<div class="xq"><div class="xh">課本第 ${q.ch} 章問答題第 ${q.no} 題</div><p class="xs">${esc(q.q)}</p>${inner ? '' : refLinks(q)}</div>`;
+  return `<div class="xq"><div class="xh">課本第 ${q.ch} 章問答題第 ${q.no} 題</div><p class="xs">${esc(q.q)}</p>${q.kp ? `<details class="xmore"><summary>看答案要點（相關重點）</summary>${kpHTML(q.ch, q.kp)}</details>` : ''}${inner ? '' : refLinks(q)}</div>`;
 }
 function group(title, ids, fn, more) {
   if (!ids.length) return '';
@@ -280,7 +281,7 @@ function qCard(n) {
     <div class="xh">參考題第 ${n} 題 · 第 ${L.ch} 章 ${esc(CH[L.ch].title)}</div>
     <p class="qq">${esc(q.q)}</p>
     <ol class="qo">${Object.entries(q.o).map(([k, v]) => `<li data-k="${k}"${k === q.a ? ' data-ok' : ''}><b>${k}</b>${esc(v)}</li>`).join('')}</ol>
-    <div class="xans" hidden><p class="xtip"><b>答案 ${q.a}</b>${L.doubt ? esc(L.doubt) : '答案在上面標成綠色了，對照下面的課本重點理解原因。'}</p></div>
+    <div class="xans" hidden><p class="xtip"><b>答案 ${q.a}</b>${L.doubt ? esc(L.doubt) : '答案在上面標成綠色了，對照下面的相關重點理解原因。'}</p>${kpHTML(L.ch, L.keys[0])}</div>
     <div class="xbtn"><button class="mini" data-xr>顯示答案</button></div>
     <div class="qlinks">
       <h4 class="xg">考點名詞卡</h4><div class="chipsx">${terms}</div>
