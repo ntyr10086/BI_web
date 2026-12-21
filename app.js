@@ -208,9 +208,15 @@ function clozeHTML(id) {
 }
 function mcHTML(id) {
   const q = D.exam.book.mc[id];
-  return `<div class="xq"><div class="xh">課本第 ${q.ch} 章選擇題第 ${q.no} 題</div><p class="xs">${esc(q.q)}</p><ul class="xo">${q.o.map(o => `<li>${esc(o)}</li>`).join('')}</ul>
+  return `<div class="xq"><div class="xh">課本第 ${q.ch} 章選擇題第 ${q.no} 題</div><p class="xs">${esc(q.q)}</p><ul class="xo">${q.o.map((o, k) => `<li${'ABCD'[k] === q.a ? ' data-ok' : ''}>${esc(o)}</li>`).join('')}</ul>
     <div class="xans" hidden><p class="xtip"><b>答案 ${esc(q.a)}${q.u ? '（較不確定）' : ''}</b>${esc(q.e)}</p></div>
     <div class="xbtn"><button class="mini" data-xr>顯示答案</button></div></div>`;
+}
+function rqHTML(n) {
+  const q = D.exam.qs[n], L = D.exam.ql[n];
+  return `<div class="xq"><div class="xh">參考題第 ${n} 題 · 第 ${L.ch} 章</div><p class="xs">${esc(q.q)}</p><ul class="xo">${Object.entries(q.o).map(([k, v]) => `<li${k === q.a ? ' data-ok' : ''}>(${k}) ${esc(v)}</li>`).join('')}</ul>
+    <div class="xans" hidden><p class="xtip"><b>答案 ${q.a}</b>${L.doubt ? esc(L.doubt) : ''}</p></div>
+    <div class="xbtn"><button class="mini" data-xr>顯示答案</button><a class="mini" href="#exam-${n}">看這題的重點與考點</a></div></div>`;
 }
 function qaHTML(id) {
   const q = D.exam.book.qa[id];
@@ -228,8 +234,7 @@ const qOf = id => {
 };
 function examHTML(t) {
   const qn = qOf(t.id);
-  const qs = qn.length ? `<h4 class="xg">參考題（${qn.length}）</h4><div class="chipsx">${qn.map(n => `<a class="mini" href="#exam-${n}">第 ${n} 題</a>`).join('')}</div>` : '';
-  return qs + examHTML0(t);
+  return group('BI 規劃師參考題', qn, rqHTML, '題') + examHTML0(t);
 }
 function examHTML0(t) {
   if (!xCount(t)) return qOf(t.id).length ? '' : '<p class="note">這個名詞目前沒有對應的考題。先把上面的重點看懂就好。</p>';
@@ -419,7 +424,7 @@ document.addEventListener('click', e => {
 function showAns(q, on) {
   if (q.classList.contains('xq')) q.querySelectorAll('.blank').forEach(b => b.classList.toggle('show', on));
   q.querySelector('.xans').hidden = !on;
-  q.querySelectorAll('.qo li[data-ok]').forEach(li => li.classList.toggle('ok', on));
+  q.querySelectorAll(':scope > .qo li[data-ok], :scope > .xo li[data-ok]').forEach(li => li.classList.toggle('ok', on));
   const b = q.querySelector('[data-xr]'); if (b) b.textContent = on ? '藏起答案' : '顯示答案';
 }
 document.addEventListener('keydown', e => {
