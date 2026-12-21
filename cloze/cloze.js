@@ -42,7 +42,7 @@
   function origHTML(c) {
     return c.src.map(n => {
       const q = D.qs[n];
-      return `<h4>參考題第 ${n} 題</h4><p>${esc(q.q)}</p><ul>${
+      return `<h4>參考題第 ${n} 題　<a class="lk" href="${MAP}#exam-${n}" target="_blank" rel="noopener">看這題的課本重點與考點 →</a></h4><p>${esc(q.q)}</p><ul>${
         Object.entries(q.o).map(([k, v]) => `<li class="${k === q.a ? 'ok' : ''}">${k}. ${esc(v)}${k === q.a ? '　← 正解' : ''}</li>`).join('')}</ul>`;
     }).join('');
   }
