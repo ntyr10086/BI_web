@@ -240,3 +240,17 @@ figcaption b{font-family:var(--pixel);font-weight:400;font-size:16px;margin-inli
 .mini:hover{background:var(--hi)}
 .xq .blank{display:inline-block;min-width:4.5em;min-height:30px;margin:0 2px;padding:0 6px;border:0;border-bottom:3px solid var(--frame);background:#e7dccf;color:transparent;font:inherit;line-height:1.6;cursor:pointer;vertical-align:baseline}
 .xq .blank.show{color:var(--link);background:var(--hi);font-weight:700}
+
+/* ---------- 參考題頁 ---------- */
+.qlist{list-style:none;margin:0;padding:0;display:grid;gap:18px;max-width:900px}
+.qc{padding:6px 10px 10px}
+.qq{margin:2px 0 8px;font-size:17px;line-height:1.8}
+.qo{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.qo li{display:flex;gap:10px;align-items:flex-start;padding:6px 10px;background:#fffdf8;border:2px solid rgba(138,87,78,.3);font-size:16px;line-height:1.6}
+.qo li b{font-family:var(--pixel);color:var(--ink2)}
+.qo li.ok{background:var(--pgreen);border-color:#6c9f72;font-weight:700}
+.qo li.ok b{color:#2f6b45}
+.qlinks{margin-top:10px;padding-top:4px;border-top:3px dashed rgba(138,87,78,.35)}
+.chipsx{display:flex;flex-wrap:wrap;gap:8px}
+.tchip{min-height:36px;padding:4px 10px;border:3px solid rgba(138,87,78,.5);background:#fff;color:var(--link);font-size:15px;cursor:pointer}
+.tchip:hover{background:var(--hi)}
