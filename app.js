@@ -201,26 +201,32 @@ function keyHTML(t, ctx) {
 const blanks = raw => esc(raw).replace(/\[\[(.+?)\]\]/g, (_, a) => `<button class="blank" aria-label="答案，點一下顯示">${a}</button>`);
 function clozeHTML(id) {
   const c = D.exam.cards[id];
-  const orig = c.src.map(n => { const q = D.exam.qs[n]; return `<p><a href="#exam-${n}"><b>參考題第 ${n} 題</b></a>　${esc(q.q)}</p><ul>${Object.entries(q.o).map(([k, v]) => `<li class="${k === q.a ? 'ok' : ''}">${k}. ${esc(v)}${k === q.a ? '　← 正解' : ''}</li>`).join('')}</ul>`; }).join('');
+  const orig = c.src.map(n => { const q = D.exam.qs[n]; return `<div class="oq"><div class="xh">原題：參考題第 ${n} 題</div><p class="xs">${esc(q.q)}</p><ul class="xo">${Object.entries(q.o).map(([k, v]) => `<li${k === q.a ? ' data-ok' : ''}>(${k}) ${esc(v)}</li>`).join('')}</ul><div class="xbtn"><a class="mini" href="#exam-${n}">看這題的重點與考點</a></div>${bookBox(n)}</div>`; }).join('');
   return `<div class="xq"><div class="xh">填空卡 #${id} · 第 ${c.ch} 章</div><p class="xs">${blanks(c.t)}</p>
-    <div class="xans" hidden><p class="xtip"><b>白話</b>${esc(c.tip)}</p><details><summary>看原題</summary>${orig}</details></div>
-    <div class="xbtn"><button class="mini" data-xr>顯示答案</button><a class="mini" href="${CLOZE}#c${id}" target="_blank" rel="noopener">到填空練習做這張</a></div></div>`;
+    <div class="xans" hidden><p class="xtip"><b>白話</b>${esc(c.tip)}</p></div>
+    <div class="xbtn"><button class="mini" data-xr>顯示答案</button><a class="mini" href="${CLOZE}#c${id}" target="_blank" rel="noopener">到填空練習做這張</a></div>${orig}</div>`;
 }
-function mcHTML(id) {
+function mcHTML(id, inner) {
   const q = D.exam.book.mc[id];
   return `<div class="xq"><div class="xh">課本第 ${q.ch} 章選擇題第 ${q.no} 題</div><p class="xs">${esc(q.q)}</p><ul class="xo">${q.o.map((o, k) => `<li${'ABCD'[k] === q.a ? ' data-ok' : ''}>${esc(o)}</li>`).join('')}</ul>
     <div class="xans" hidden><p class="xtip"><b>答案 ${esc(q.a)}${q.u ? '（較不確定）' : ''}</b>${esc(q.e)}</p></div>
-    <div class="xbtn"><button class="mini" data-xr>顯示答案</button></div></div>`;
+    <div class="xbtn"><button class="mini" data-xr>顯示答案</button></div>${inner ? '' : refLinks(q)}</div>`;
+}
+const bookOf = n => (D.exam.ql[n].book || []).map(b => b.k === 'mc' ? mcHTML(b.id, true) : qaHTML(b.id, true)).join('');
+const refLinks = q => q.ref && q.ref.length ? `<div class="xbtn">${q.ref.map(n => `<a class="mini" href="#exam-${n}">對應參考題第 ${n} 題</a>`).join('')}</div>` : '';
+function bookBox(n) {
+  const b = D.exam.ql[n].book || [];
+  return b.length ? `<details class="xmore"><summary>對應的課本章末題（${b.length}）</summary>${bookOf(n)}</details>` : '';
 }
 function rqHTML(n) {
   const q = D.exam.qs[n], L = D.exam.ql[n];
   return `<div class="xq"><div class="xh">參考題第 ${n} 題 · 第 ${L.ch} 章</div><p class="xs">${esc(q.q)}</p><ul class="xo">${Object.entries(q.o).map(([k, v]) => `<li${k === q.a ? ' data-ok' : ''}>(${k}) ${esc(v)}</li>`).join('')}</ul>
     <div class="xans" hidden><p class="xtip"><b>答案 ${q.a}</b>${L.doubt ? esc(L.doubt) : ''}</p></div>
-    <div class="xbtn"><button class="mini" data-xr>顯示答案</button><a class="mini" href="#exam-${n}">看這題的重點與考點</a></div></div>`;
+    <div class="xbtn"><button class="mini" data-xr>顯示答案</button><a class="mini" href="#exam-${n}">看這題的重點與考點</a></div>${bookBox(n)}</div>`;
 }
-function qaHTML(id) {
+function qaHTML(id, inner) {
   const q = D.exam.book.qa[id];
-  return `<div class="xq"><div class="xh">課本第 ${q.ch} 章問答題第 ${q.no} 題</div><p class="xs">${esc(q.q)}</p></div>`;
+  return `<div class="xq"><div class="xh">課本第 ${q.ch} 章問答題第 ${q.no} 題</div><p class="xs">${esc(q.q)}</p>${inner ? '' : refLinks(q)}</div>`;
 }
 function group(title, ids, fn, more) {
   if (!ids.length) return '';
@@ -264,6 +270,7 @@ function qCard(n) {
       <h4 class="xg">考點名詞卡</h4><div class="chipsx">${terms}</div>
       <h4 class="xg">課本重點</h4>${keys}
       ${cards ? `<h4 class="xg">填空卡</h4><div class="chipsx">${cards}</div><div class="czbox"></div>` : ''}
+      ${L.book && L.book.length ? `<h4 class="xg">對應的課本章末題</h4>${bookOf(n)}` : ''}
     </div>
   </li>`;
 }
@@ -424,7 +431,7 @@ document.addEventListener('click', e => {
 function showAns(q, on) {
   if (q.classList.contains('xq')) q.querySelectorAll('.blank').forEach(b => b.classList.toggle('show', on));
   q.querySelector('.xans').hidden = !on;
-  q.querySelectorAll(':scope > .qo li[data-ok], :scope > .xo li[data-ok]').forEach(li => li.classList.toggle('ok', on));
+  q.querySelectorAll(':scope > .qo li[data-ok], :scope > .xo li[data-ok], :scope > .oq > .xo li[data-ok]').forEach(li => li.classList.toggle('ok', on));
   const b = q.querySelector('[data-xr]'); if (b) b.textContent = on ? '藏起答案' : '顯示答案';
 }
 document.addEventListener('keydown', e => {
