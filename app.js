@@ -514,7 +514,7 @@ $('#codeLoad').addEventListener('click', () => {
 });
 
 /* ---------- boot ---------- */
-fetch('data.json').then(r => r.json()).then(d => {
+fetch('data.json?v=20261221d').then(r => r.json()).then(d => {
   D = d;
   for (const c of D.chapters) CH[c.n] = c;
   buildIndex(); updProg(); route();
