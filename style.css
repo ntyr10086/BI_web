@@ -211,6 +211,8 @@ figcaption b{font-family:var(--pixel);font-weight:400;font-size:16px;margin-inli
   .chhead{grid-template-columns:minmax(0,1fr)}
   .prog{display:none}
   .top .btn.sm{margin-inline-start:auto}
+  .top .brand{order:-2}
+  .top [data-sync]{order:-1;margin-inline-start:auto}
   .drawer{top:auto;height:88vh;width:100vw;border-inline-start:0;border-top:8px solid #2b1d1b;transform:translateY(105%)}
   .drawer.open{transform:none}
   .sec table{font-size:13.5px}

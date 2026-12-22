@@ -7,7 +7,7 @@ const ORDER = [1,11,2,3,4,5,6,7,8,9,10,12,13,14];
 let D, T = {}, CH = {}, aliasMap = new Map(), RX = null;
 let seen = new Set(), visited = new Set();
 try { seen = new Set(JSON.parse(localStorage.getItem('bi-seen') || '[]')); visited = new Set(JSON.parse(localStorage.getItem('bi-visited') || '[]')); } catch (e) {}
-const save = () => { try { localStorage.setItem('bi-seen', JSON.stringify([...seen])); localStorage.setItem('bi-visited', JSON.stringify([...visited])); } catch (e) {} };
+const save = () => { try { localStorage.setItem('bi-seen', JSON.stringify([...seen])); localStorage.setItem('bi-visited', JSON.stringify([...visited])); } catch (e) {} dispatchEvent(new Event('bi-change')); };
 
 /* ---------- linking ---------- */
 function buildIndex() {
@@ -318,7 +318,7 @@ function examPage() {
 const QN = 20, QWRONG = 10;
 let QZ = {round: 1, done: [], wrong: [], cur: null, hist: []};
 try { Object.assign(QZ, JSON.parse(localStorage.getItem('bi-quiz') || '{}')); } catch (e) {}
-const qzSave = () => { try { localStorage.setItem('bi-quiz', JSON.stringify(QZ)); } catch (e) {} };
+const qzSave = () => { try { localStorage.setItem('bi-quiz', JSON.stringify(QZ)); } catch (e) {} dispatchEvent(new Event('bi-change')); };
 const allQ = () => Object.keys(D.exam.qs).sort((a, b) => a - b);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function qzDraw() {
@@ -370,9 +370,9 @@ function qzSubmit(force) {
   for (const n of c.qs) {
     const ok = c.ans[n] === D.exam.qs[n].a; res[n] = ok; if (ok) s++;
     if (ok) { if (!QZ.done.includes(n)) QZ.done.push(n); QZ.wrong = QZ.wrong.filter(x => x !== n); }
-    else if (!QZ.wrong.includes(n)) QZ.wrong.push(n);
+    else if (!QZ.wrong.includes(n) && !QZ.done.includes(n)) QZ.wrong.push(n);
   }
-  c.res = res; QZ.hist.push({t: Date.now(), s, n: c.qs.length}); QZ.hist = QZ.hist.slice(-30); qzSave();
+  c.res = res; c.u = Date.now(); QZ.hist.push({t: Date.now(), p: c.t, s, n: c.qs.length}); QZ.hist = QZ.hist.slice(-30); qzSave();
   route();
 }
 function qzResult() {
@@ -396,7 +396,7 @@ function qzResult() {
 }
 document.addEventListener('change', e => {
   const r = e.target.closest('.qzopt input'); if (!r || !QZ.cur || QZ.cur.res) return;
-  QZ.cur.ans[r.name.slice(1)] = r.value; QZ.cur.warned = false; qzSave();
+  QZ.cur.ans[r.name.slice(1)] = r.value; QZ.cur.u = Date.now(); QZ.cur.warned = false; qzSave();
   r.closest('.qzq').classList.remove('miss');
   const left = QZ.cur.qs.length - Object.keys(QZ.cur.ans).length;
   $('#qzleft').textContent = left ? `還有 ${left} 題沒作答` : '全部作答完成'; $('#qzwarn').textContent = '';
@@ -630,8 +630,24 @@ $('#codeLoad').addEventListener('click', () => {
   route();
 });
 
+/* ---------- 跨裝置同步（sync/sync.js）帶來新紀錄時，重讀並更新畫面 ---------- */
+addEventListener('bi-remote', () => {
+  if (!D) return;
+  const before = JSON.stringify(QZ);
+  try {
+    JSON.parse(localStorage.getItem('bi-seen') || '[]').forEach(i => seen.add(i));
+    JSON.parse(localStorage.getItem('bi-visited') || '[]').forEach(c => visited.add(c));
+    Object.assign(QZ, JSON.parse(localStorage.getItem('bi-quiz') || '{}'));
+  } catch (e) {}
+  updProg();
+  document.querySelectorAll('.tl[data-t]').forEach(a => a.classList.toggle('seen', seen.has(a.dataset.t)));
+  const h = location.hash.slice(1) || 'home';
+  // 只重畫會顯示進度的頁面，並留在原本的捲動位置
+  if (h === 'home' || h === 'terms' || (h === 'quiz' && JSON.stringify(QZ) !== before)) { const y = scrollY; route(); scrollTo(0, y); }
+});
+
 /* ---------- boot ---------- */
-fetch('data.json?v=20261221f').then(r => r.json()).then(d => {
+fetch('data.json?v=20261222a').then(r => r.json()).then(d => {
   D = d;
   for (const c of D.chapters) CH[c.n] = c;
   buildIndex(); updProg(); route();

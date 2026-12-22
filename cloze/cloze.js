@@ -6,7 +6,7 @@
   try { marks = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
   // 學習地圖網址：在 BI_web/cloze 底下用相對路徑，其他地方（BI_word_web、預覽）用 GitHub Pages 網址
   const MAP = /\/BI_web\/cloze\//i.test(location.pathname) ? '../' : 'https://ntyr10086.github.io/BI_web/';
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(marks)); } catch (e) {} };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(marks)); } catch (e) {} dispatchEvent(new Event('bi-change')); };
 
   function sentence(c) {
     let i = 0;
@@ -88,10 +88,15 @@
     marks[id] = marks[id] === m ? undefined : m;
     if (!marks[id]) delete marks[id];
     save();
+    paintMark(li);
+    meter();
+  }
+
+  function paintMark(li) {
+    const id = +li.dataset.id;
     li.classList.remove('done', 'again');
     if (marks[id]) li.classList.add(marks[id]);
     li.querySelector('.st').innerHTML = marks[id] === 'done' ? '<img src="img/b_check.png" alt="">已會' : marks[id] === 'again' ? '<img src="img/b_x.png" alt="">再練' : '';
-    meter();
   }
 
   document.addEventListener('click', e => {
@@ -153,5 +158,13 @@
   }
   addEventListener('hashchange', goCard);
 
-  fetch('data.json?v=20261221d').then(r => r.json()).then(d => { D = d; chips(); render(); goCard(); });
+  // 跨裝置同步（BI_web/sync/sync.js）帶來新標記時，只更新標記，不重排卡片，正在看的答案也不會被收起來
+  addEventListener('bi-remote', () => {
+    try { marks = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+    if (!D) return;
+    document.querySelectorAll('.card').forEach(paintMark);
+    meter();
+  });
+
+  fetch('data.json?v=20261222a').then(r => r.json()).then(d => { D = d; chips(); render(); goCard(); });
 })();

@@ -78,7 +78,7 @@ main{max-width:860px;margin:0 auto;padding:18px clamp(12px,3vw,24px) 40px}
 .empty{text-align:center;color:var(--ink2);font:16px var(--pixel);padding:30px}
 .sleepcat{display:block;margin:0 auto 8px}
 footer{text-align:center;font-size:13px;color:var(--ink2);padding:10px 16px 30px}
-@media (max-width:560px){.sent{font-size:17px}.brand h1{font-size:18px}.meter{margin-inline-start:0;width:100%}.bar{flex:1}}
+@media (max-width:560px){.sent{font-size:17px}.brand h1{font-size:18px}.meter{margin-inline-start:0;flex:1 1 220px}.bar{flex:1}}
 @media (prefers-reduced-motion:reduce){.mochi{animation:none}}
 @media (max-width:560px){.chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}.chips button{flex:none}}
 
