@@ -306,4 +306,8 @@ figcaption b{font-family:var(--pixel);font-weight:400;font-size:16px;margin-inli
 .qzmiss{color:#9b2f2b;margin:6px 0 0}
 .qzhist{max-width:820px;margin-top:16px;padding:4px 14px 10px}
 .qzhist h2{font:18px var(--pixel);margin:6px 0}
-.qzhist ol{margin:0;padding-left:1.4em;line-height:1.9}
+.qzhist p{margin:0 0 8px;color:var(--ink2)}
+.qzlog{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.qzlog a{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;min-height:44px;padding:6px 10px;border:2px solid rgba(138,87,78,.25);background:#fffdf8;color:var(--ink);text-decoration:none}
+.qzlog a:hover{background:var(--hi)}
+.qzlog em{margin-left:auto;font-style:normal;font-size:15px;color:var(--ink2)}

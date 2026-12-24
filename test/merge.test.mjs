@@ -9,7 +9,7 @@ const state = () => ({
   seen: some(9, 6), visited: some(5, 4).map(Number),
   quiz: rnd(5) ? {round: 1 + rnd(2), done: some(9, 6), wrong: some(9, 4),
     cur: rnd(3) ? {t: rnd(4), u: rnd(6), qs: ['1', '2'], ans: {1: 'ABCD'[rnd(4)]}, res: rnd(2) ? {1: true} : null} : null,
-    hist: Array.from({length: rnd(4)}, () => ({t: rnd(9), p: rnd(4), s: rnd(3), n: 2}))} : null,
+    hist: Array.from({length: rnd(4)}, () => ({t: rnd(9), p: rnd(4), s: rnd(3), n: 2, ...(rnd(2) ? {w: {1: 'ABCD'[rnd(4)]}} : {})}))} : null,
   cloze: Object.fromEntries(some(6, 5).map(i => [i, [['done', 'again', ''][rnd(3)], rnd(4)]])),
 });
 const same = (a, b) => assert.equal(canon(a), canon(b));
@@ -36,6 +36,11 @@ test('別台已交卷的考卷不會回到作答中；作答中的考卷不會�
   const q = (cur, hist = []) => ({quiz: {round: 1, done: [], wrong: [], cur, hist}});
   assert.equal(merge(q(paper(5, 99, null)), q(paper(5, 50, {1: true}), [{t: 50, p: 5, s: 1, n: 1}])).quiz.cur.u, 50);
   assert.equal(merge(q(paper(5, 60, null)), q(paper(3, 90, {1: true}))).quiz.cur.t, 5);
+});
+test('填答紀錄：同一次練習保留有錯題的那份', () => {
+  const q = h => ({quiz: {round: 1, done: [], wrong: [], cur: null, hist: [h]}});
+  const old = {t: 5, p: 4, s: 1, n: 2}, full = {...old, w: {7: 'B'}};
+  assert.deepEqual(merge(q(old), q(full)).quiz.hist, [full]); assert.deepEqual(merge(q(full), q(old)).quiz.hist, [full]);
 });
 test('填空標記以較晚的更改為準，包含清除', () => {
   assert.deepEqual(merge({cloze: {1: ['done', 5]}}, {cloze: {1: ['', 9]}}).cloze[1], ['', 9]);

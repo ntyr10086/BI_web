@@ -315,9 +315,17 @@ function examPage() {
 
 
 /* ---------- 測驗：每次 20 題，答對移出，錯題插入直到答對，全部答對後新一輪 ---------- */
-const QN = 20, QWRONG = 10;
+const QN = 20, QWRONG = 10, QH = 100;
 let QZ = {round: 1, done: [], wrong: [], cur: null, hist: []};
 try { Object.assign(QZ, JSON.parse(localStorage.getItem('bi-quiz') || '{}')); } catch (e) {}
+const qzWrong = c => Object.fromEntries(c.qs.filter(n => !c.res[n]).map(n => [n, c.ans[n] || '']));
+// 舊紀錄只有分數；最近交的那份考卷還留著作答，可以把錯題補進它的紀錄
+function qzFill() {
+  const c = QZ.cur; if (!c || !c.res) return;
+  const s = c.qs.filter(n => c.res[n]).length;
+  const h = QZ.hist.find(h => !h.w && (h.p ? h.p === c.t : h.t >= c.t && h.s === s && h.n === c.qs.length));
+  if (h) { h.w = qzWrong(c); qzSave(); }
+}
 const qzSave = () => { try { localStorage.setItem('bi-quiz', JSON.stringify(QZ)); } catch (e) {} dispatchEvent(new Event('bi-change')); };
 const allQ = () => Object.keys(D.exam.qs).sort((a, b) => a - b);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -346,7 +354,7 @@ function quizPage() {
   if (c.res) return head + qzResult();
   const nAns = Object.keys(c.ans).length;
   return head + `<form class="qzform" id="qzform" onsubmit="return false">
-    <div class="pn qzhead"><h2>考卷</h2><p>共 ${c.qs.length} 題，每題一個答案。作答會自動存起來，離開再回來也不會不見。</p></div>
+    <div class="pn qzhead"><h2>考卷</h2><p>共 ${c.qs.length} 題，每題一個答案。作答會自動存起來，離開再回來也不會不見。</p>${QZ.hist.length ? '<p><a class="btn sm" href="#quiz-log">看填答紀錄</a></p>' : ''}</div>
     <ol class="qzlist">${c.qs.map((n, k) => { const q = D.exam.qs[n]; return `<li class="pn qzq" id="qz${n}">
       <div class="xh">第 ${k + 1} 題<span class="qzreq">*</span></div>
       <p class="qq">${esc(q.q)}</p>
@@ -356,8 +364,26 @@ function quizPage() {
     <button class="btn" type="button" data-qz="submit"><img src="ui/i_check.png" alt="">提交</button></div>
   </form>`;
 }
+const qzTime = h => new Date(h.t).toLocaleString('zh-TW', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+function qzRows(hs) {
+  return `<ol class="qzlog">${hs.map(h => `<li><a href="#quiz-${h.t}"><span>${qzTime(h)}</span><b>${h.s} / ${h.n} 分</b><em>${h.s === h.n ? '全部答對' : h.w ? `看錯題（${h.n - h.s}）` : '沒有存錯題'}</em></a></li>`).join('')}</ol>`;
+}
 function qzHist() {
-  return QZ.hist.length ? `<div class="pn qzhist"><h2>最近的成績</h2><ol>${QZ.hist.slice(-8).reverse().map(h => `<li>${new Date(h.t).toLocaleString('zh-TW', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'})}　${h.s} / ${h.n} 分</li>`).join('')}</ol></div>` : '';
+  if (!QZ.hist.length) return '';
+  return `<div class="pn qzhist"><h2>填答紀錄</h2><p>點一次練習，就能看那次的錯題。</p>${qzRows(QZ.hist.slice(-5).reverse())}${QZ.hist.length > 5 ? `<a class="btn sm" href="#quiz-log">看全部 ${QZ.hist.length} 次</a>` : ''}</div>`;
+}
+function qzLogPage() {
+  return `<div class="ghead"><div><h1>填答紀錄</h1><p>每次交卷的成績都在這裡，點一次練習就能看那次的錯題。最多保留最近 ${QH} 次。</p></div></div>
+  <p><a class="btn sm" href="#quiz">回到測驗</a></p>
+  ${QZ.hist.length ? `<div class="pn qzhist">${qzRows([...QZ.hist].reverse())}</div>` : '<p class="note">還沒有紀錄，交出第一份考卷後就會出現。</p>'}`;
+}
+function qzPastPage(h) {
+  const bad = Object.keys(h.w || {}).filter(n => D.exam.qs[n]);
+  return `<div class="ghead"><div><h1>${qzTime(h)} 的練習</h1></div></div>
+  <p><a class="btn sm" href="#quiz-log">回到填答紀錄</a></p>
+  <div class="pn qzscore"><p>這次的成績</p><b>${h.s} / ${h.n}</b>
+    <p>${h.s === h.n ? '全部答對！' : h.w ? `錯了 ${h.n - h.s} 題。` : '這次練習是在加入錯題紀錄之前做的，當時只存了分數，所以看不到錯題。'}</p></div>
+  ${bad.length ? `<h2 class="qzh2">這次的錯題（${bad.length}）</h2><ol class="qlist">${bad.map(n => qzRev(n, h.w[n])).join('')}</ol>` : ''}`;
 }
 function qzSubmit(force) {
   const c = QZ.cur, miss = c.qs.filter(n => !c.ans[n]);
@@ -372,25 +398,28 @@ function qzSubmit(force) {
     if (ok) { if (!QZ.done.includes(n)) QZ.done.push(n); QZ.wrong = QZ.wrong.filter(x => x !== n); }
     else if (!QZ.wrong.includes(n) && !QZ.done.includes(n)) QZ.wrong.push(n);
   }
-  c.res = res; c.u = Date.now(); QZ.hist.push({t: Date.now(), p: c.t, s, n: c.qs.length}); QZ.hist = QZ.hist.slice(-30); qzSave();
+  c.res = res; c.u = Date.now(); QZ.hist.push({t: Date.now(), p: c.t, s, n: c.qs.length, w: qzWrong(c)}); QZ.hist = QZ.hist.slice(-QH); qzSave();
   route();
+}
+// 一題錯題的檢討卡；me 是當時選的答案，沒作答是空的
+function qzRev(n, me) {
+  const q = D.exam.qs[n], L = D.exam.ql[n];
+  return `<li class="pn qc qzrev" id="q${n}">
+    <div class="xh">參考題第 ${n} 題 · 第 ${L.ch} 章 ${esc(CH[L.ch].title)}</div>
+    <p class="qq">${esc(q.q)}</p>
+    <ol class="qo">${Object.entries(q.o).map(([k, v]) => `<li class="${k === q.a ? 'ok' : k === me ? 'bad' : ''}"><b>${k}</b>${esc(v)}${k === q.a ? '<em>正確答案</em>' : k === me ? '<em>你的答案</em>' : ''}</li>`).join('')}</ol>
+    ${me ? '' : '<p class="qzmiss">這題沒有作答。</p>'}
+    <div class="xans"><p class="xtip"><b>答案 ${q.a}</b>${L.doubt ? esc(L.doubt) : '對照下面的相關重點和課本原文，想想為什麼是這個答案。'}</p>${kpHTML(L.ch, L.keys[0])}${orgHTML(L.org)}</div>
+    ${qLinks(n)}
+  </li>`;
 }
 function qzResult() {
   const c = QZ.cur, s = c.qs.filter(n => c.res[n]).length, bad = c.qs.filter(n => !c.res[n]);
   const finished = QZ.done.length === allQ().length;
-  const rev = n => { const q = D.exam.qs[n], L = D.exam.ql[n], me = c.ans[n];
-    return `<li class="pn qc qzrev" id="q${n}">
-      <div class="xh">參考題第 ${n} 題 · 第 ${L.ch} 章 ${esc(CH[L.ch].title)}</div>
-      <p class="qq">${esc(q.q)}</p>
-      <ol class="qo">${Object.entries(q.o).map(([k, v]) => `<li class="${k === q.a ? 'ok' : k === me ? 'bad' : ''}"><b>${k}</b>${esc(v)}${k === q.a ? '<em>正確答案</em>' : k === me ? '<em>你的答案</em>' : ''}</li>`).join('')}</ol>
-      ${me ? '' : '<p class="qzmiss">這題沒有作答。</p>'}
-      <div class="xans"><p class="xtip"><b>答案 ${q.a}</b>${L.doubt ? esc(L.doubt) : '對照下面的相關重點和課本原文，想想為什麼是這個答案。'}</p>${kpHTML(L.ch, L.keys[0])}${orgHTML(L.org)}</div>
-      ${qLinks(n)}
-    </li>`; };
   return `<div class="pn qzscore"><p>這份考卷</p><b>${s} / ${c.qs.length}</b>
     <p>${bad.length ? `錯了 ${bad.length} 題，已經放進錯題，之後的考卷會再出，答對為止。` : '全部答對！'}${finished ? '<br>260 題全部答對了，下一份考卷會開始新的一輪。' : ''}</p>
     <button class="btn" data-qz="new"><img src="ui/i_play.png" alt="">再考一份</button></div>
-  ${bad.length ? `<h2 class="qzh2">錯題檢討（${bad.length}）</h2><ol class="qlist">${bad.map(rev).join('')}</ol>` : ''}
+  ${bad.length ? `<h2 class="qzh2">錯題檢討（${bad.length}）</h2><ol class="qlist">${bad.map(n => qzRev(n, c.ans[n])).join('')}</ol>` : ''}
   <details class="secx"><summary>答對的題目（${s}）</summary><div class="chipsx">${c.qs.filter(n => c.res[n]).map(n => `<a class="mini" href="#exam-${n}">第 ${n} 題</a>`).join('')}</div></details>
   ${qzHist()}`;
 }
@@ -470,6 +499,11 @@ function route() {
     document.querySelectorAll('.topnav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#exam'));
   }
   else if (h === 'quiz') { html = quizPage(); document.title = '測驗｜商業智慧學習地圖'; }
+  else if ((m = h.match(/^quiz-(log|\d+)$/))) {
+    const past = QZ.hist.find(x => x.t === +m[1]);
+    html = past ? qzPastPage(past) : qzLogPage(); document.title = '填答紀錄｜商業智慧學習地圖';
+    document.querySelectorAll('.topnav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#quiz'));
+  }
   else if (h === 'terms') { html = glossary(); document.title = '名詞圖鑑｜商業智慧學習地圖'; }
   else { html = home(); document.title = '商業智慧學習地圖'; }
   const v = $('#view'); v.innerHTML = html; renderMath(v);
@@ -638,19 +672,20 @@ addEventListener('bi-remote', () => {
     JSON.parse(localStorage.getItem('bi-seen') || '[]').forEach(i => seen.add(i));
     JSON.parse(localStorage.getItem('bi-visited') || '[]').forEach(c => visited.add(c));
     Object.assign(QZ, JSON.parse(localStorage.getItem('bi-quiz') || '{}'));
+    qzFill();
   } catch (e) {}
   updProg();
   document.querySelectorAll('.tl[data-t]').forEach(a => a.classList.toggle('seen', seen.has(a.dataset.t)));
   const h = location.hash.slice(1) || 'home';
   // 只重畫會顯示進度的頁面，並留在原本的捲動位置
-  if (h === 'home' || h === 'terms' || (h === 'quiz' && JSON.stringify(QZ) !== before)) { const y = scrollY; route(); scrollTo(0, y); }
+  if (h === 'home' || h === 'terms' || (/^quiz/.test(h) && JSON.stringify(QZ) !== before)) { const y = scrollY; route(); scrollTo(0, y); }
 });
 
 /* ---------- boot ---------- */
-fetch('data.json?v=20261222a').then(r => r.json()).then(d => {
+fetch('data.json?v=20261224a').then(r => r.json()).then(d => {
   D = d;
   for (const c of D.chapters) CH[c.n] = c;
-  buildIndex(); updProg(); route();
+  buildIndex(); updProg(); qzFill(); route();
   if (!window.katex) addEventListener('load', () => renderMath($('#view')));
 }).catch(() => { $('#view').innerHTML = '<p class="loading">課本資料載入失敗，請重新整理頁面。</p>'; });
 }
