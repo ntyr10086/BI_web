@@ -1,8 +1,8 @@
 // 跨裝置同步：Google 登入後，把這台瀏覽器的紀錄和雲端（Firestore）合併。
 // 學習地圖、BI_web/cloze、BI_word_web 在同一個網域，共用同一份 localStorage 和登入狀態。
 // 頁面存檔後發 'bi-change'；雲端帶來新紀錄時，這裡寫回 localStorage 再發 'bi-remote' 讓頁面重讀。
-import config from './config.js?v=20261222a';
-import {merge, canon} from './merge.js?v=20261222a';
+import config from './config.js?v=20261224a';
+import {merge, canon} from './merge.js?v=20261224a';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
 const K = {seen: 'bi-seen', visited: 'bi-visited', quiz: 'bi-quiz', cloze: 'bi-cloze-v1', stamp: 'bi-cloze-t'};

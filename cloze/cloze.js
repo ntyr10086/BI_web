@@ -166,5 +166,5 @@
     meter();
   });
 
-  fetch('data.json?v=20261222a').then(r => r.json()).then(d => { D = d; chips(); render(); goCard(); });
+  fetch('data.json?v=20261224a').then(r => r.json()).then(d => { D = d; chips(); render(); goCard(); });
 })();
